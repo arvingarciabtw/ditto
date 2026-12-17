@@ -380,20 +380,7 @@
 	</div>
 </div>
 
-<blockquote>
-	this keyboard updates, try typing! take note that the actual tui program visualizes a bit
-	differently due to terminal limitations (⌐■-■)
-</blockquote>
-
 <style>
-	blockquote {
-		padding-left: 1rem;
-		margin-top: 2rem;
-		border-left: 4px solid var(--surface1);
-		color: var(--overlay1);
-		line-height: 2;
-	}
-
 	.grid-keyboard {
 		width: 100%;
 		max-width: 820px;
