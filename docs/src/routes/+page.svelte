@@ -8,13 +8,6 @@
 		<Keyboard />
 	</section>
 
-	<section class="keyboard-disclosure">
-		<blockquote>
-			on larger viewports, this page shows an interactive keyboard. see the site on desktop if you
-			wanna mess around with it! (⌐■ᴗ■)
-		</blockquote>
-	</section>
-
 	<section class="description">
 		<p class="subtext">
 			ditto is a cross-platform and system-wide keyboard visualizer and keycaster in the terminal
@@ -66,15 +59,13 @@
 		display: grid;
 		grid-auto-rows: max-content;
 		gap: 2rem;
+    align-self: start;
 	}
 	section {
 		max-width: 60rem;
 	}
 	section.keyboard {
-		margin: 2rem 0;
-	}
-	section.keyboard-disclosure {
-		display: none;
+		margin: 2rem 0 1rem;
 	}
 	.docs {
 		color: var(--mauve);
@@ -112,14 +103,6 @@
 	@media (max-width: 650px) {
 		section.keyboard {
 			display: none;
-		}
-		section.keyboard-disclosure {
-			display: block;
-			padding-left: 1rem;
-			margin: 0rem;
-			border-left: 4px solid var(--surface1);
-			color: var(--overlay1);
-			line-height: 2;
 		}
 		main {
 			place-content: center;

@@ -30,7 +30,7 @@
 		>
 			<span class="stars">
 				<Star size={14} />
-				<p class="label">120+</p>
+				<p class="label">130+</p>
 			</span>
 		</a>
 	</div>
