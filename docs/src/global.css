@@ -92,9 +92,9 @@ html {
 
 /* fonts. */
 @font-face {
-	font-family: "commit-mono";
+	font-family: "Fantasque Sans Mono Regular";
 	font-display: swap;
-	src: url("/commit-mono-vf.woff2") format("woff2");
+	src: url("/fantasque-sans-mono-regular.woff2") format("woff2");
 }
 
 /* animations. */
@@ -155,8 +155,8 @@ html {
 
 /* general. */
 html {
-	font-family: "commit-mono", monospace;
-	font-size: 0.875rem;
+	font-family: "Fantasque Sans Mono Regular", monospace;
+	font-size: 0.938rem;
 	display: grid;
 	place-items: center;
 	scrollbar-color: var(--surface0) var(--crust);
@@ -200,12 +200,12 @@ ul {
 	list-style-type: none;
 }
 code {
-	font-family: "commit-mono", monospace;
+	font-family: "Fantasque Sans Mono Regular", monospace;
 }
 
 /* media queries. */
 @media (max-width: 500px) {
 	html {
-		font-size: 0.75rem;
+		font-size: 0.813rem;
 	}
 }
