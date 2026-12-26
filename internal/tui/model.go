@@ -5,6 +5,8 @@ along with the TUI styling and overlay components.
 package tui
 
 import (
+	"fmt"
+	"image/color"
 	"time"
 
 	"github.com/arvingarciabtw/ditto/internal/config"
@@ -32,11 +34,13 @@ type Model struct {
 	activeSize     int
 	activeStandard string
 	activeVisual   string
+	activeTheme    string
 	locked         bool
 
 	layoutList   components.ListModel
 	sizeList     components.ListModel
 	standardList components.ListModel
+	themeList    components.ListModel
 	modeList     components.ListModel
 	helpList     components.ListModel
 	quitDialog   components.DialogModel
@@ -44,6 +48,7 @@ type Model struct {
 	showLayoutList   bool
 	showSizeList     bool
 	showStandardList bool
+	showThemeList    bool
 	showModeList     bool
 	showHelpList     bool
 	showQuitDialog   bool
@@ -70,47 +75,19 @@ InitModel constructs the initial TUI state from validated configuration and
 synchronizes each picker with its active value.
 */
 func InitModel(cfg config.Config) Model {
-	layoutList := components.ListModel{
-		Items:        keyboard.LayoutListItems,
-		Selected:     0,
-		Title:        "Layouts",
-		AccentColor:  LayoutColor,
-		VisibleCount: 3,
+	themes := LoadThemes()
+	activeTheme := cfg.ActiveTheme
+	if activeTheme == "" {
+		activeTheme = config.DefaultTheme
 	}
-	for i, item := range layoutList.Items {
-		if item == cfg.ActiveLayout {
-			layoutList.Selected = i
-			break
-		}
-	}
+	applyTheme(activeTheme)
 
-	sizeList := components.ListModel{
-		Items:        keyboard.LayoutSizeItems,
-		Selected:     0,
-		Title:        "Sizes",
-		AccentColor:  SizeColor,
-		VisibleCount: 3,
-	}
-	for i, s := range keyboard.Sizes {
-		if s == cfg.ActiveSize {
-			sizeList.Selected = i
-			break
-		}
-	}
-
-	standardList := components.ListModel{
-		Items:        keyboard.StandardListItems,
-		Selected:     0,
-		Title:        "Standards",
-		AccentColor:  StandardColor,
-		VisibleCount: 3,
-	}
-	for i, item := range standardList.Items {
-		if item == cfg.ActiveStandard {
-			standardList.Selected = i
-			break
-		}
-	}
+	layoutList := newList(keyboard.LayoutListItems, "Layouts", LayoutColor, cfg.ActiveLayout)
+	sizeList := newList(keyboard.LayoutSizeItems, "Sizes", SizeColor, fmt.Sprintf("%d%%", cfg.ActiveSize))
+	standardList := newList(keyboard.StandardListItems, "Standards", StandardColor, cfg.ActiveStandard)
+	themeList := newList(themes, "Themes", ThemeColor, activeTheme)
+	themeList.FooterLeft = true
+	themeList.Filterable = true
 
 	showAllInfo := true
 	if cfg.ShowAllInfo != nil {
@@ -123,6 +100,7 @@ func InitModel(cfg config.Config) Model {
 		layoutList:   layoutList,
 		sizeList:     sizeList,
 		standardList: standardList,
+		themeList:    themeList,
 		modeList: components.ListModel{
 			Items:        []string{"Default", "Keycast"},
 			Selected:     0,
@@ -150,11 +128,13 @@ func InitModel(cfg config.Config) Model {
 		activeSize:     cfg.ActiveSize,
 		activeStandard: cfg.ActiveStandard,
 		activeVisual:   cfg.ActiveVisual,
+		activeTheme:    activeTheme,
 		locked:         cfg.Locked,
 
 		showLayoutList:   false,
 		showSizeList:     false,
 		showStandardList: false,
+		showThemeList:    false,
 		showAllInfo:      showAllInfo,
 
 		pressedKeys: make(map[uint16]bool),
@@ -173,9 +153,36 @@ func (m Model) saveConfig() config.Config {
 		ActiveSize:     m.activeSize,
 		ActiveStandard: m.activeStandard,
 		ActiveVisual:   m.activeVisual,
+		ActiveTheme:    m.activeTheme,
 		Locked:         m.locked,
 		ShowAllInfo:    &v,
 	}
+}
+
+func newList(items []string, title string, accent color.Color, selected string) components.ListModel {
+	list := components.ListModel{
+		Items:        items,
+		Title:        title,
+		AccentColor:  accent,
+		VisibleCount: 3,
+	}
+	for i, item := range items {
+		if item == selected {
+			list.Selected = i
+			break
+		}
+	}
+	return list
+}
+
+func (m *Model) syncThemeColors() {
+	m.layoutList.AccentColor = LayoutColor
+	m.sizeList.AccentColor = SizeColor
+	m.standardList.AccentColor = StandardColor
+	m.themeList.AccentColor = ThemeColor
+	m.modeList.AccentColor = ModeColor
+	m.helpList.AccentColor = HelpColor
+	m.quitDialog.AccentColor = QuitColor
 }
 
 /*
@@ -196,6 +203,7 @@ func dedupBindings(b components.Bindings) []string {
 		{b.Size.Help().Key, b.Size.Help().Desc},
 		{b.Layout.Help().Key, b.Layout.Help().Desc},
 		{b.Standard.Help().Key, b.Standard.Help().Desc},
+		{b.Theme.Help().Key, b.Theme.Help().Desc},
 		{b.Visual.Help().Key, b.Visual.Help().Desc},
 		{b.Keycast.Help().Key, b.Keycast.Help().Desc},
 		{b.Kana.Help().Key, b.Kana.Help().Desc},

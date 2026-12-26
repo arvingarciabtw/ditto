@@ -68,7 +68,7 @@
 		<a
 			href="https://github.com/arvingarciabtw/ditto"
 			target="_blank"
-			rel="external noopener noreferrer">@source</a
+			rel="external noopener noreferrer">@github</a
 		>
 	</p>
 	<p class="coffee">

@@ -22,6 +22,7 @@ type Config struct {
 	ActiveSize     int    `json:"active_size"`
 	ActiveStandard string `json:"active_standard"`
 	ActiveVisual   string `json:"active_visual"`
+	ActiveTheme    string `json:"active_theme"`
 	Locked         bool   `json:"locked"`
 	ShowAllInfo    *bool  `json:"show_all_info,omitempty"`
 }
@@ -31,6 +32,8 @@ const (
 	VisualASCII = "ascii"
 	// VisualBoxDraw uses Unicode box-drawing characters for smoother borders.
 	VisualBoxDraw = "box-draw"
+	// DefaultTheme selects the adaptive palette that follows the terminal.
+	DefaultTheme = "default"
 )
 
 /*
@@ -65,6 +68,7 @@ func Default() Config {
 		ActiveSize:     75,
 		ActiveStandard: "ansi",
 		ActiveVisual:   VisualASCII,
+		ActiveTheme:    DefaultTheme,
 	}
 }
 
@@ -92,10 +96,10 @@ func Load() (Config, error) {
 }
 
 /*
-Validate checks persisted selections against supported values, accepting
-keyboard choices from the caller to avoid depending on its registries.
+Validate checks persisted selections against the supported values supplied by
+the caller.
 */
-func (cfg Config) Validate(layouts []string, sizes []int, standards []string) error {
+func (cfg Config) Validate(layouts []string, sizes []int, standards []string, themes []string) error {
 	if !slices.Contains(layouts, cfg.ActiveLayout) {
 		return fmt.Errorf("invalid active layout %q", cfg.ActiveLayout)
 	}
@@ -107,6 +111,9 @@ func (cfg Config) Validate(layouts []string, sizes []int, standards []string) er
 	}
 	if cfg.ActiveVisual != VisualASCII && cfg.ActiveVisual != VisualBoxDraw {
 		return fmt.Errorf("invalid active visual %q", cfg.ActiveVisual)
+	}
+	if !slices.Contains(themes, cfg.ActiveTheme) {
+		return fmt.Errorf("invalid active theme %q", cfg.ActiveTheme)
 	}
 	return nil
 }

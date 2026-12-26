@@ -1,13 +1,17 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	lipgloss "charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/arvingarciabtw/ditto/internal/config"
 	"github.com/arvingarciabtw/ditto/internal/input"
+	"github.com/arvingarciabtw/ditto/internal/keyboard"
 	basepkg "github.com/arvingarciabtw/ditto/internal/keyboard/base"
 )
 
@@ -155,6 +159,215 @@ func TestModel_toggleStandardList(t *testing.T) {
 	m = updateModel(t, m, tea.KeyPressMsg{Code: 'd'})
 	if !m.showStandardList {
 		t.Error("expected showStandardList to be true after d")
+	}
+}
+
+func TestModel_toggleThemeList(t *testing.T) {
+	m := testModel(t)
+	m = updateModel(t, m, tea.KeyPressMsg{Code: 't'})
+	if !m.showThemeList {
+		t.Error("expected showThemeList to be true after t")
+	}
+}
+
+func TestModel_themeListClosesLayoutList(t *testing.T) {
+	m := testModel(t)
+	m = updateModel(t, m, tea.KeyPressMsg{Code: 'l'})
+	m = updateModel(t, m, tea.KeyPressMsg{Code: 't'})
+	if !m.showThemeList {
+		t.Error("expected showThemeList to be true")
+	}
+	if m.showLayoutList {
+		t.Error("expected showLayoutList to be false when theme opens")
+	}
+}
+
+func TestModel_layoutListClosesThemeList(t *testing.T) {
+	m := testModel(t)
+	m = updateModel(t, m, tea.KeyPressMsg{Code: 't'})
+	m = updateModel(t, m, tea.KeyPressMsg{Code: 'l'})
+	if !m.showLayoutList {
+		t.Error("expected showLayoutList to be true")
+	}
+	if m.showThemeList {
+		t.Error("expected showThemeList to be false when layout opens")
+	}
+}
+
+func TestModel_locked_blocksT(t *testing.T) {
+	m := testModel(t)
+	m.locked = true
+	m = updateModel(t, m, tea.KeyPressMsg{Code: 't'})
+	if m.showThemeList {
+		t.Error("expected showThemeList to be false when locked")
+	}
+}
+
+func TestModel_selectTheme(t *testing.T) {
+	m := testModel(t)
+	t.Cleanup(func() {
+		applyTheme(config.DefaultTheme)
+	})
+
+	m = updateModel(t, m, tea.KeyPressMsg{Code: 't'})
+	for i, item := range m.themeList.Items {
+		if item == "catppuccin mocha" {
+			m.themeList.Selected = i
+			break
+		}
+	}
+	m = updateModel(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
+
+	if m.activeTheme != "catppuccin mocha" {
+		t.Errorf("activeTheme = %q, want catppuccin mocha", m.activeTheme)
+	}
+	if m.showThemeList {
+		t.Error("expected showThemeList to be false after confirm")
+	}
+	if ThemeColor != lipgloss.Color("#f9e2af") {
+		t.Errorf("ThemeColor = %v, want #f9e2af from Catppuccin Mocha", ThemeColor)
+	}
+	if m.layoutList.AccentColor != LayoutColor {
+		t.Error("expected picker accents to refresh after selecting a theme")
+	}
+
+	persisted, err := config.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if persisted.ActiveTheme != "catppuccin mocha" {
+		t.Errorf("persisted ActiveTheme = %q, want catppuccin mocha", persisted.ActiveTheme)
+	}
+}
+
+func TestModel_searchThemeList(t *testing.T) {
+	m := testModel(t)
+	t.Cleanup(func() {
+		applyTheme(config.DefaultTheme)
+	})
+
+	m = updateModel(t, m, tea.KeyPressMsg{Code: 't'})
+	m = updateModel(t, m, tea.KeyPressMsg{Text: "/", Code: '/'})
+	if !m.themeList.Filtering {
+		t.Fatal("expected theme list to enter filtering after /")
+	}
+	for _, r := range "tokyo" {
+		m = updateModel(t, m, tea.KeyPressMsg{Text: string(r), Code: r})
+	}
+	if m.themeList.SelectedItem() != "tokyonight" {
+		t.Fatalf("selected filtered item = %q, want tokyonight", m.themeList.SelectedItem())
+	}
+
+	m = updateModel(t, m, tea.KeyPressMsg{Code: tea.KeyEscape})
+	if m.themeList.Filtering || m.themeList.Query != "" {
+		t.Error("expected first esc to clear search")
+	}
+	if !m.showThemeList {
+		t.Error("expected theme list to remain open after clearing search")
+	}
+
+	m = updateModel(t, m, tea.KeyPressMsg{Code: tea.KeyEscape})
+	if m.showThemeList {
+		t.Error("expected second esc to close theme list")
+	}
+}
+
+func TestLoadThemes_bundledCatalog(t *testing.T) {
+	t.Setenv("PATH", "")
+	themes := LoadThemes()
+	if len(themes) < 30 {
+		t.Fatalf("bundled catalog has only %d themes", len(themes))
+	}
+	if themes[0] != config.DefaultTheme {
+		t.Errorf("first theme = %q, want %q", themes[0], config.DefaultTheme)
+	}
+	present := make(map[string]bool, len(themes))
+	for _, name := range themes {
+		present[name] = true
+		if name != strings.ToLower(name) {
+			t.Errorf("theme name %q should be lowercase", name)
+		}
+	}
+	for _, want := range []string{"catppuccin mocha", "tokyonight", "gruvbox dark", "dracula", "nord", "rose pine moon"} {
+		if !present[want] {
+			t.Errorf("bundled catalog missing %q", want)
+		}
+	}
+	for _, name := range themes[1:] {
+		if _, ok := loadThemePalette(name); !ok {
+			t.Errorf("theme %q has no usable palette", name)
+		}
+	}
+}
+
+func TestParseThemePalette(t *testing.T) {
+	content := `# comment
+palette = 0=#101010
+palette = 1=#ff0000
+palette = 2=#00ff00
+palette = 3=#ffff00
+palette = 4=#0000ff
+palette = 5=#ff00ff
+palette = 6=#00ffff
+palette = 8=#555555
+palette = 13=#aa00aa
+foreground = #eeeeee
+`
+	p := parseThemePalette([]byte(content))
+	if p.layout != lipgloss.Color("#0000ff") {
+		t.Errorf("layout color = %v, want #0000ff", p.layout)
+	}
+	if p.theme != lipgloss.Color("#ffff00") {
+		t.Errorf("theme color = %v, want yellow", p.theme)
+	}
+	if p.ascii != lipgloss.Color("#eeeeee") {
+		t.Errorf("ascii color = %v, want foreground", p.ascii)
+	}
+	if p.fingers[keyboard.Pinky] != lipgloss.Color("#aa00aa") {
+		t.Errorf("pinky finger color = %v, want bright magenta", p.fingers[keyboard.Pinky])
+	}
+}
+
+func TestModel_themeListAccentAndItems(t *testing.T) {
+	m := testModel(t)
+	if m.themeList.AccentColor != ThemeColor {
+		t.Error("expected theme list accent to match ThemeColor")
+	}
+	if m.themeList.VisibleCount != 3 {
+		t.Errorf("theme list VisibleCount = %d, want 3 to match layout and size lists", m.themeList.VisibleCount)
+	}
+	if m.themeList.Selected != 0 {
+		t.Errorf("theme list Selected = %d, want default index 0", m.themeList.Selected)
+	}
+	if !m.themeList.Filterable {
+		t.Error("expected theme list to support search")
+	}
+}
+
+func TestModel_themeListAlignmentAndExtraRows(t *testing.T) {
+	m := testModel(t)
+	m = updateModel(t, m, tea.WindowSizeMsg{Width: 100, Height: 24})
+	m = updateModel(t, m, tea.KeyPressMsg{Code: 't'})
+
+	themeView := ansi.Strip(m.View().Content)
+	if !strings.Contains(themeView, "│   Themes") {
+		t.Error("expected theme list text to align with other overlays")
+	}
+	if !strings.Contains(themeView, "│   ↵ / enter • q / quit") {
+		t.Error("expected theme list help footer to stay left aligned")
+	}
+	if !strings.Contains(themeView, "ayu mirage") {
+		t.Error("expected theme list to show five options at the adjusted height")
+	}
+	if strings.Contains(themeView, "catppuccin frappe") {
+		t.Error("expected theme list to render only five options at a time")
+	}
+
+	m.showThemeList = false
+	m = updateModel(t, m, tea.KeyPressMsg{Code: 'l'})
+	layoutView := ansi.Strip(m.View().Content)
+	if !strings.Contains(layoutView, "│   Layouts") {
+		t.Error("expected other lists to keep their original padding")
 	}
 }
 

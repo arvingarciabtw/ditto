@@ -111,6 +111,22 @@ func TestCommands_HangeulHelp(t *testing.T) {
 	}
 }
 
+func TestCommands_ThemeKeys(t *testing.T) {
+	keys := Commands.Theme.Keys()
+	if !hasKey(keys, "t") {
+		t.Errorf("expected t in Theme keys, got %v", keys)
+	}
+}
+
+func TestCommands_ThemeHelp(t *testing.T) {
+	if Commands.Theme.Help().Key != "t" {
+		t.Errorf("expected t, got %q", Commands.Theme.Help().Key)
+	}
+	if Commands.Theme.Help().Desc != "theme" {
+		t.Errorf("expected theme, got %q", Commands.Theme.Help().Desc)
+	}
+}
+
 func TestCommands_allBindingsHaveKeys(t *testing.T) {
 	bindings := []struct {
 		name string
@@ -119,6 +135,7 @@ func TestCommands_allBindingsHaveKeys(t *testing.T) {
 		{"Layout", Commands.Layout},
 		{"Size", Commands.Size},
 		{"Standard", Commands.Standard},
+		{"Theme", Commands.Theme},
 		{"HideKey", Commands.HideKey},
 		{"Kana", Commands.Kana},
 		{"Hangeul", Commands.Hangeul},

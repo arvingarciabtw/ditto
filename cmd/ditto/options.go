@@ -7,6 +7,7 @@ import (
 
 	"github.com/arvingarciabtw/ditto/internal/config"
 	"github.com/arvingarciabtw/ditto/internal/keyboard"
+	"github.com/arvingarciabtw/ditto/internal/tui"
 )
 
 /*
@@ -33,7 +34,7 @@ func loadConfig(args []string) (config.Config, error) {
 		return config.Config{}, fmt.Errorf("load config: %w", err)
 	}
 
-	if err := cfg.Validate(keyboard.LayoutListItems, keyboard.Sizes, keyboard.StandardListItems); err != nil {
+	if err := cfg.Validate(keyboard.LayoutListItems, keyboard.Sizes, keyboard.StandardListItems, tui.LoadThemes()); err != nil {
 		return config.Config{}, fmt.Errorf("validate config: %w", err)
 	}
 

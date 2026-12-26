@@ -95,22 +95,24 @@ func TestConfigValidate(t *testing.T) {
 	validLayouts := []string{"qwerty", "dvorak", "Custom"}
 	validSizes := []int{60, 75, 100}
 	validStandards := []string{"ansi", "iso"}
+	validThemes := []string{"default", "catppuccin"}
 
 	tests := []struct {
 		name string
 		cfg  Config
 		want string
 	}{
-		{name: "valid", cfg: Config{ActiveLayout: "Custom", ActiveSize: 75, ActiveStandard: "iso", ActiveVisual: VisualBoxDraw}},
-		{name: "layout", cfg: Config{ActiveLayout: "unknown", ActiveSize: 75, ActiveStandard: "ansi", ActiveVisual: VisualASCII}, want: `layout "unknown"`},
-		{name: "size", cfg: Config{ActiveLayout: "qwerty", ActiveSize: -1, ActiveStandard: "ansi", ActiveVisual: VisualASCII}, want: "size -1"},
-		{name: "standard", cfg: Config{ActiveLayout: "qwerty", ActiveSize: 75, ActiveStandard: "other", ActiveVisual: VisualASCII}, want: `standard "other"`},
-		{name: "visual", cfg: Config{ActiveLayout: "qwerty", ActiveSize: 75, ActiveStandard: "ansi", ActiveVisual: "other"}, want: `visual "other"`},
+		{name: "valid", cfg: Config{ActiveLayout: "Custom", ActiveSize: 75, ActiveStandard: "iso", ActiveVisual: VisualBoxDraw, ActiveTheme: "catppuccin"}},
+		{name: "layout", cfg: Config{ActiveLayout: "unknown", ActiveSize: 75, ActiveStandard: "ansi", ActiveVisual: VisualASCII, ActiveTheme: DefaultTheme}, want: `layout "unknown"`},
+		{name: "size", cfg: Config{ActiveLayout: "qwerty", ActiveSize: -1, ActiveStandard: "ansi", ActiveVisual: VisualASCII, ActiveTheme: DefaultTheme}, want: "size -1"},
+		{name: "standard", cfg: Config{ActiveLayout: "qwerty", ActiveSize: 75, ActiveStandard: "other", ActiveVisual: VisualASCII, ActiveTheme: DefaultTheme}, want: `standard "other"`},
+		{name: "visual", cfg: Config{ActiveLayout: "qwerty", ActiveSize: 75, ActiveStandard: "ansi", ActiveVisual: "other", ActiveTheme: DefaultTheme}, want: `visual "other"`},
+		{name: "theme", cfg: Config{ActiveLayout: "qwerty", ActiveSize: 75, ActiveStandard: "ansi", ActiveVisual: VisualASCII, ActiveTheme: "other"}, want: `theme "other"`},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := tt.cfg.Validate(validLayouts, validSizes, validStandards)
+			err := tt.cfg.Validate(validLayouts, validSizes, validStandards, validThemes)
 			if tt.want == "" {
 				if err != nil {
 					t.Fatalf("Validate() error = %v", err)
@@ -187,6 +189,7 @@ func TestSaveLoad_roundTrip(t *testing.T) {
 		ActiveSize:     100,
 		ActiveStandard: "iso",
 		ActiveVisual:   VisualBoxDraw,
+		ActiveTheme:    "catppuccin",
 		Locked:         true,
 		ShowAllInfo:    &showInfo,
 	}

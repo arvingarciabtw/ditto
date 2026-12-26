@@ -8,6 +8,7 @@ type Bindings struct {
 	Layout      bkey.Binding
 	Size        bkey.Binding
 	Standard    bkey.Binding
+	Theme       bkey.Binding
 	HideKey     bkey.Binding
 	Kana        bkey.Binding
 	Hangeul     bkey.Binding
@@ -30,6 +31,10 @@ var Commands = Bindings{
 	Standard: bkey.NewBinding(
 		bkey.WithKeys("d"),
 		bkey.WithHelp("d", "standard"),
+	),
+	Theme: bkey.NewBinding(
+		bkey.WithKeys("t"),
+		bkey.WithHelp("t", "theme"),
 	),
 	Visual: bkey.NewBinding(
 		bkey.WithKeys("v"),

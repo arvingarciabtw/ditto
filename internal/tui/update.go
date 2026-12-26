@@ -40,61 +40,60 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 
 	case tea.KeyPressMsg:
-		switch msg.String() {
-		case "l":
-			if !m.locked && !m.keycastMode {
-				m.showLayoutList = !m.showLayoutList
-				m.showSizeList = false
-				m.showStandardList = false
-				m.showModeList = false
-				m.showHelpList = false
+		if !(m.showThemeList && m.themeList.Filtering) {
+			switch msg.String() {
+			case "l":
+				if m.canToggleList() {
+					open := !m.showLayoutList
+					m.closeListOverlays()
+					m.showLayoutList = open
+				}
+				return m, nil
+			case "s":
+				if m.canToggleList() {
+					open := !m.showSizeList
+					m.closeListOverlays()
+					m.showSizeList = open
+				}
+				return m, nil
+			case "d":
+				if m.canToggleList() {
+					open := !m.showStandardList
+					m.closeListOverlays()
+					m.showStandardList = open
+				}
+				return m, nil
+			case "t":
+				if m.canToggleList() {
+					open := !m.showThemeList
+					m.closeListOverlays()
+					m.showThemeList = open
+				}
+				return m, nil
+			case "h":
+				if !m.locked {
+					m.showAllInfo = !m.showAllInfo
+					_ = config.Save(m.saveConfig())
+				}
+				return m, nil
+			case "m":
+				open := !m.showModeList
+				m.closeListOverlays()
+				m.showModeList = open
+				if m.keycastMode {
+					m.modeList.Selected = 1
+				} else {
+					m.modeList.Selected = 0
+				}
+				m.showQuitDialog = false
+				return m, cmd
+			case "?":
+				open := !m.showHelpList
+				m.closeListOverlays()
+				m.showHelpList = open
+				m.showQuitDialog = false
+				return m, cmd
 			}
-			return m, nil
-		case "s":
-			if !m.locked && !m.keycastMode {
-				m.showSizeList = !m.showSizeList
-				m.showLayoutList = false
-				m.showStandardList = false
-				m.showModeList = false
-				m.showHelpList = false
-			}
-			return m, nil
-		case "d":
-			if !m.locked && !m.keycastMode {
-				m.showStandardList = !m.showStandardList
-				m.showLayoutList = false
-				m.showSizeList = false
-				m.showModeList = false
-				m.showHelpList = false
-			}
-			return m, nil
-		case "h":
-			if !m.locked {
-				m.showAllInfo = !m.showAllInfo
-				_ = config.Save(m.saveConfig())
-			}
-			return m, nil
-		case "m":
-			m.showModeList = !m.showModeList
-			if m.keycastMode {
-				m.modeList.Selected = 1
-			} else {
-				m.modeList.Selected = 0
-			}
-			m.showLayoutList = false
-			m.showSizeList = false
-			m.showStandardList = false
-			m.showQuitDialog = false
-			m.showHelpList = false
-			return m, cmd
-		case "?":
-			m.showHelpList = !m.showHelpList
-			m.showLayoutList = false
-			m.showSizeList = false
-			m.showStandardList = false
-			m.showModeList = false
-			m.showQuitDialog = false
-			return m, cmd
 		}
 
 		switch {
@@ -104,6 +103,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.handleSizeListUpdate(msg)
 		case m.showStandardList:
 			return m.handleStandardListUpdate(msg)
+		case m.showThemeList:
+			return m.handleThemeListUpdate(msg)
 		case m.showQuitDialog:
 			return m.handleQuitDialogUpdate(msg)
 		case m.showModeList:
@@ -247,6 +248,58 @@ func (m Model) handleStandardListUpdate(msg tea.KeyPressMsg) (tea.Model, tea.Cmd
 	}
 
 	return m, nil
+}
+
+/*
+handleThemeListUpdate applies a selected theme palette while persisting the
+choice and keeping all picker accent colors synchronized.
+*/
+func (m Model) handleThemeListUpdate(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	var action components.ListAction
+	m.themeList, action = m.themeList.Update(msg)
+
+	switch action {
+
+	case components.ListConfirm:
+		selected := m.themeList.SelectedItem()
+		if selected == "" {
+			return m, nil
+		}
+		m.activeTheme = selected
+		applyTheme(m.activeTheme)
+		m.syncThemeColors()
+		m.themeList.ResetFilter()
+		m.showThemeList = false
+		_ = config.Save(m.saveConfig())
+		return m, nil
+	case components.ListCancel:
+		m.themeList.ResetFilter()
+		m.showThemeList = false
+		return m, nil
+	}
+
+	return m, nil
+}
+
+func (m Model) canToggleList() bool {
+	return !m.locked && !m.keycastMode
+}
+
+func (m *Model) closeListOverlays() {
+	m.showLayoutList = false
+	m.showSizeList = false
+	m.showStandardList = false
+	m.hideThemeList()
+	m.showModeList = false
+	m.showHelpList = false
+}
+
+func (m *Model) hideThemeList() {
+	if !m.showThemeList {
+		return
+	}
+	m.themeList.ResetFilter()
+	m.showThemeList = false
 }
 
 /*

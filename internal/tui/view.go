@@ -19,11 +19,10 @@ View renders the active display mode and any overlay into Bubble Tea's
 alternate-screen view, keeping presentation derived from model state.
 */
 func (m Model) View() tea.View {
-	/*
-		defaultOverlayWidth gives all menus and dialogs a consistent width so
-		switching overlays does not cause unnecessary horizontal movement.
-	*/
-	const defaultOverlayWidth = 30
+	const (
+		defaultOverlayWidth = 30
+		overlayContentWidth = defaultOverlayWidth - 8
+	)
 
 	var s string
 	if m.keycastMode {
@@ -32,9 +31,7 @@ func (m Model) View() tea.View {
 		s = base(m)
 	}
 
-	hasOverlay := m.showLayoutList || m.showSizeList || m.showStandardList || m.showQuitDialog || m.showModeList || m.showHelpList
-
-	if hasOverlay {
+	if m.hasOverlay() {
 		tw, th := m.terminalWidth, m.terminalHeight
 		var ov string
 		var h int
@@ -45,31 +42,42 @@ func (m Model) View() tea.View {
 		}
 
 		overlayWidth := defaultOverlayWidth
+		overlayHeight := func(minH, maxH int) int {
+			return min(th, max(minH, min(th-4, maxH)))
+		}
+		render := func(style lipgloss.Style, contents string) string {
+			return style.Width(overlayWidth).Height(h).Render(contents)
+		}
 
 		switch {
 		case m.showLayoutList:
-			h = min(th, max(11, min(th-4, 13)))
+			h = overlayHeight(11, 13)
 			m.layoutList.VisibleCount = max(0, h-8)
-			ov = ob.BorderForeground(LayoutColor).Width(overlayWidth).Height(h).Render(m.layoutList.View(StatusBarStyle))
+			ov = render(ob.BorderForeground(LayoutColor), m.layoutList.View(StatusBarStyle))
 		case m.showSizeList:
-			h = min(th, max(11, min(th-4, 13)))
+			h = overlayHeight(11, 13)
 			m.sizeList.VisibleCount = max(0, h-8)
-			ov = ob.BorderForeground(SizeColor).Width(overlayWidth).Height(h).Render(m.sizeList.View(StatusBarStyle))
+			ov = render(ob.BorderForeground(SizeColor), m.sizeList.View(StatusBarStyle))
 		case m.showStandardList:
-			h = min(th, max(11, min(th-4, 13)))
+			h = overlayHeight(11, 13)
 			m.standardList.VisibleCount = max(0, h-8)
-			ov = ob.BorderForeground(StandardColor).Width(overlayWidth).Height(h).Render(m.standardList.View(StatusBarStyle))
+			ov = render(ob.BorderForeground(StandardColor), m.standardList.View(StatusBarStyle))
+		case m.showThemeList:
+			h = overlayHeight(14, 15)
+			m.themeList.VisibleCount = max(0, h-10)
+			m.themeList.ContentWidth = overlayContentWidth
+			ov = render(ob.BorderForeground(ThemeColor), m.themeList.View(StatusBarStyle))
 		case m.showQuitDialog:
 			h = 8
-			ov = ob.BorderForeground(QuitBorderColor).Width(overlayWidth).Height(h).Render(m.quitDialog.View())
+			ov = render(ob.BorderForeground(QuitBorderColor), m.quitDialog.View())
 		case m.showModeList:
 			h = 8
 			m.modeList.VisibleCount = 2
-			ov = ob.BorderForeground(ModeColor).Width(overlayWidth).Height(h).Render(m.modeList.View(StatusBarStyle))
+			ov = render(ob.BorderForeground(ModeColor), m.modeList.View(StatusBarStyle))
 		case m.showHelpList:
-			h = min(th, max(13, min(th-4, 18)))
+			h = overlayHeight(13, 18)
 			m.helpList.VisibleCount = max(0, h-8)
-			ov = ob.BorderForeground(HelpColor).Width(overlayWidth).Height(h).Render(m.helpList.View(StatusBarStyle))
+			ov = render(ob.BorderForeground(HelpColor), m.helpList.View(StatusBarStyle))
 		}
 
 		x := (tw - overlayWidth) / 2
@@ -81,6 +89,10 @@ func (m Model) View() tea.View {
 	v := tea.NewView(s)
 	v.AltScreen = true
 	return v
+}
+
+func (m Model) hasOverlay() bool {
+	return m.showLayoutList || m.showSizeList || m.showStandardList || m.showThemeList || m.showQuitDialog || m.showModeList || m.showHelpList
 }
 
 /*

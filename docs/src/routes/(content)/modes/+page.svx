@@ -39,6 +39,7 @@ press `f` to toggle finger color highlighting while in keycast mode.
 | `l` | open the layout list |
 | `s` | open the size list |
 | `d` | open the standard list |
+| `t` | open the theme list |
 | `c` | toggle the kana or hangeul overlay for jis and ks |
 | `?` | toggle key bindings help |
 | `h` | toggle the info bar |

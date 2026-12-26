@@ -10,7 +10,7 @@
 
 # lists
 
-there are lists that let you change the keyboard size, layout, and physical standard.
+there are lists that let you change the keyboard size, layout, physical standard, and theme.
 
 ## size list
 
@@ -71,5 +71,15 @@ press `d` to open the standard list. this determines the physical keyboard stand
 | `ks` | korean standard |
 
 press `c` to toggle the kana overlay for jis or the hangeul overlay for ks.
+
+## theme list
+
+<!-- NOTE: add a video demo here eventually... -->
+
+the adaptive `default` palette follows your terminal's light or dark background.
+
+press `t` to open the theme list. this changes the color palette used across the keyboard and overlays.
+
+press `/` to search the theme list. filtering is case-insensitive and accepts fuzzy matches such as `cat mocha` for Catppuccin Mocha.
 
 <Next url="/lock" label="lock" />

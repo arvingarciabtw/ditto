@@ -6,6 +6,7 @@ import (
 
 	lipgloss "charm.land/lipgloss/v2"
 
+	"github.com/arvingarciabtw/ditto/internal/config"
 	"github.com/arvingarciabtw/ditto/internal/keyboard"
 )
 
@@ -13,6 +14,7 @@ var (
 	LayoutColor     color.Color
 	SizeColor       color.Color
 	StandardColor   color.Color
+	ThemeColor      color.Color
 	QuitColor       color.Color
 	QuitBorderColor color.Color
 	ModeColor       color.Color
@@ -27,6 +29,8 @@ var (
 	ASCIIStyle      lipgloss.Style
 	BoxDrawStyle    lipgloss.Style
 )
+
+var isDarkBackground bool
 
 var KeyboardBorder = lipgloss.Border{
 	Top:         "─",
@@ -50,32 +54,8 @@ var KeyboardBorderBoxDraw = lipgloss.Border{
 	BottomRight: "╯",
 }
 
-var darkColors = map[keyboard.Finger]color.Color{
-	keyboard.Pinky:  lipgloss.BrightMagenta,
-	keyboard.Ring:   lipgloss.BrightBlue,
-	keyboard.Middle: lipgloss.BrightGreen,
-	keyboard.Index:  lipgloss.BrightYellow,
-	keyboard.Thumb:  lipgloss.BrightCyan,
-	keyboard.Any:    lipgloss.BrightRed,
-}
-
-var lightColors = map[keyboard.Finger]color.Color{
-	keyboard.Pinky:  lipgloss.Magenta,
-	keyboard.Ring:   lipgloss.Blue,
-	keyboard.Middle: lipgloss.Green,
-	keyboard.Index:  lipgloss.Yellow,
-	keyboard.Thumb:  lipgloss.Cyan,
-	keyboard.Any:    lipgloss.Red,
-}
-
 func init() {
-	isDark := lipgloss.HasDarkBackground(os.Stdin, os.Stdout)
-
-	colors := darkColors
-
-	if !isDark {
-		colors = lightColors
-	}
+	isDarkBackground = lipgloss.HasDarkBackground(os.Stdin, os.Stdout)
 
 	OverlayBase = lipgloss.NewStyle().
 		Border(KeyboardBorder).
@@ -85,54 +65,41 @@ func init() {
 		Border(KeyboardBorderBoxDraw).
 		Padding(1, 3)
 
-	if isDark {
-		LayoutColor = lipgloss.BrightBlue
-		SizeColor = lipgloss.BrightMagenta
-		StandardColor = lipgloss.BrightYellow
-		QuitColor = lipgloss.BrightRed
-		QuitBorderColor = lipgloss.BrightBlack
-		ModeColor = lipgloss.BrightCyan
-		HelpColor = lipgloss.BrightGreen
-	} else {
-		LayoutColor = lipgloss.Blue
-		SizeColor = lipgloss.Magenta
-		StandardColor = lipgloss.Yellow
-		QuitColor = lipgloss.Red
-		QuitBorderColor = lipgloss.Black
-		ModeColor = lipgloss.Cyan
-		HelpColor = lipgloss.Green
-	}
+	applyTheme(config.DefaultTheme)
+}
 
-	FingerStyle = make(map[keyboard.Finger]lipgloss.Style, len(colors))
-	FingerActive = make(map[keyboard.Finger]lipgloss.Style, len(colors))
+func applyPalette(p themePalette) {
+	LayoutColor = p.layout
+	SizeColor = p.size
+	StandardColor = p.standard
+	ThemeColor = p.theme
+	QuitColor = p.quit
+	QuitBorderColor = p.quitBorder
+	ModeColor = p.mode
+	HelpColor = p.help
 
-	for fng, c := range colors {
+	FingerStyle = make(map[keyboard.Finger]lipgloss.Style, len(p.fingers))
+	FingerActive = make(map[keyboard.Finger]lipgloss.Style, len(p.fingers))
+	for fng, c := range p.fingers {
 		base := lipgloss.NewStyle().Foreground(c)
-
-		if isDark {
-			FingerStyle[fng] = base.Faint(true)
-		} else {
-			FingerStyle[fng] = base
-		}
-
+		FingerStyle[fng] = colorStyle(c, p.fingerFaint)
 		FingerActive[fng] = base.Bold(true).Italic(true)
 	}
 
-	if isDark {
-		StatusBarStyle = lipgloss.NewStyle().Foreground(lipgloss.BrightBlack)
-		WarningAccent = lipgloss.NewStyle().Foreground(lipgloss.BrightGreen)
-	} else {
-		StatusBarStyle = lipgloss.NewStyle().Faint(true)
-		WarningAccent = lipgloss.NewStyle().Foreground(lipgloss.Green)
-	}
-
+	StatusBarStyle = colorStyle(p.statusBar, p.statusBarFaint)
 	WarningStyle = lipgloss.NewStyle()
+	WarningAccent = lipgloss.NewStyle().Foreground(p.warningAccent)
+	ASCIIStyle = colorStyle(p.ascii, p.asciiFaint)
+	BoxDrawStyle = colorStyle(p.boxDraw, p.boxDrawFaint)
+}
 
-	if isDark {
-		ASCIIStyle = lipgloss.NewStyle().Foreground(lipgloss.White)
-		BoxDrawStyle = lipgloss.NewStyle().Foreground(lipgloss.BrightBlack)
-	} else {
-		ASCIIStyle = lipgloss.NewStyle().Faint(true)
-		BoxDrawStyle = lipgloss.NewStyle().Faint(true)
+func colorStyle(c color.Color, faint bool) lipgloss.Style {
+	style := lipgloss.NewStyle()
+	if c != nil {
+		style = style.Foreground(c)
 	}
+	if faint {
+		style = style.Faint(true)
+	}
+	return style
 }
