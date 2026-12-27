@@ -18,7 +18,7 @@
         {
           default = pkgs.buildGoModule {
             pname = "ditto";
-            version = "1.0.5";
+            version = "1.4.1";
 
             src = ./.;
 
