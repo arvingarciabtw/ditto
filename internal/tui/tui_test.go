@@ -356,6 +356,9 @@ func TestModel_themeListAlignmentAndExtraRows(t *testing.T) {
 	if !strings.Contains(themeView, "│   ↵ / enter • q / quit") {
 		t.Error("expected theme list help footer to stay left aligned")
 	}
+	if want := "," + strings.Repeat("─", 30) + ","; !strings.Contains(themeView, want) {
+		t.Error("expected theme list overlay to add one column of right padding")
+	}
 	if !strings.Contains(themeView, "ayu mirage") {
 		t.Error("expected theme list to show five options at the adjusted height")
 	}
@@ -368,6 +371,26 @@ func TestModel_themeListAlignmentAndExtraRows(t *testing.T) {
 	layoutView := ansi.Strip(m.View().Content)
 	if !strings.Contains(layoutView, "│   Layouts") {
 		t.Error("expected other lists to keep their original padding")
+	}
+	if want := "," + strings.Repeat("─", 28) + ","; !strings.Contains(layoutView, want) {
+		t.Error("expected other lists to keep their original width")
+	}
+}
+
+func TestModel_helpListUsesSquareWidth(t *testing.T) {
+	m := testModel(t)
+	m = updateModel(t, m, tea.WindowSizeMsg{Width: 100, Height: 24})
+	m = updateModel(t, m, tea.KeyPressMsg{Code: '?'})
+
+	helpView := ansi.Strip(m.View().Content)
+	if !strings.Contains(helpView, "│   Key Bindings") {
+		t.Error("expected key bindings list text to stay left aligned")
+	}
+	if want := "," + strings.Repeat("─", 38) + ","; !strings.Contains(helpView, want) {
+		t.Error("expected key bindings overlay to add right padding for its height")
+	}
+	if !strings.Contains(helpView, "?  key bindings") {
+		t.Error("expected key bindings list to include the key bindings item")
 	}
 }
 

@@ -45,6 +45,9 @@ func (m Model) View() tea.View {
 		overlayHeight := func(minH, maxH int) int {
 			return min(th, max(minH, min(th-4, maxH)))
 		}
+		squareWidth := func(height int) int {
+			return max(defaultOverlayWidth+1, 2*height+1)
+		}
 		render := func(style lipgloss.Style, contents string) string {
 			return style.Width(overlayWidth).Height(h).Render(contents)
 		}
@@ -64,9 +67,10 @@ func (m Model) View() tea.View {
 			ov = render(ob.BorderForeground(StandardColor), m.standardList.View(StatusBarStyle))
 		case m.showThemeList:
 			h = overlayHeight(14, 15)
+			overlayWidth = squareWidth(h) + 1
 			m.themeList.VisibleCount = max(0, h-10)
 			m.themeList.ContentWidth = overlayContentWidth
-			ov = render(ob.BorderForeground(ThemeColor), m.themeList.View(StatusBarStyle))
+			ov = render(ob.PaddingRight(3+overlayWidth-defaultOverlayWidth).BorderForeground(ThemeColor), m.themeList.View(StatusBarStyle))
 		case m.showQuitDialog:
 			h = 8
 			ov = render(ob.BorderForeground(QuitBorderColor), m.quitDialog.View())
@@ -75,9 +79,10 @@ func (m Model) View() tea.View {
 			m.modeList.VisibleCount = 2
 			ov = render(ob.BorderForeground(ModeColor), m.modeList.View(StatusBarStyle))
 		case m.showHelpList:
-			h = overlayHeight(13, 18)
+			h = overlayHeight(13, 19)
+			overlayWidth = squareWidth(h) + 1
 			m.helpList.VisibleCount = max(0, h-8)
-			ov = render(ob.BorderForeground(HelpColor), m.helpList.View(StatusBarStyle))
+			ov = render(ob.PaddingRight(3+overlayWidth-defaultOverlayWidth).BorderForeground(HelpColor), m.helpList.View(StatusBarStyle))
 		}
 
 		x := (tw - overlayWidth) / 2
