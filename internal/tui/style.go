@@ -11,6 +11,8 @@ import (
 )
 
 var (
+	ThemeBackground color.Color
+	ThemeForeground color.Color
 	LayoutColor     color.Color
 	SizeColor       color.Color
 	StandardColor   color.Color
@@ -69,6 +71,8 @@ func init() {
 }
 
 func applyPalette(p themePalette) {
+	ThemeBackground = p.background
+	ThemeForeground = p.foreground
 	LayoutColor = p.layout
 	SizeColor = p.size
 	StandardColor = p.standard

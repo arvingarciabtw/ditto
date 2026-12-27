@@ -91,6 +91,8 @@ func (m Model) View() tea.View {
 		s = overlay(s, ov, x, y)
 	}
 
+	s = paintCanvas(s, m.terminalWidth, m.terminalHeight, ThemeBackground, ThemeForeground)
+
 	v := tea.NewView(s)
 	v.AltScreen = true
 	return v

@@ -20,7 +20,7 @@
 		>
 			<span class="version">
 				<Version size={14} />
-				<p class="label">v1.3.3</p>
+				<p class="label">v1.4.1</p>
 			</span>
 		</a>
 		<a

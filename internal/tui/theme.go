@@ -11,6 +11,8 @@ import (
 )
 
 type themePalette struct {
+	background color.Color
+	foreground color.Color
 	layout     color.Color
 	size       color.Color
 	standard   color.Color
@@ -51,7 +53,11 @@ var lightFingerColors = map[keyboard.Finger]color.Color{
 }
 
 func defaultPalette() themePalette {
-	if isDarkBackground {
+	return paletteForDark(isDarkBackground)
+}
+
+func paletteForDark(dark bool) themePalette {
+	if dark {
 		return themePalette{
 			layout:        lipgloss.BrightBlue,
 			size:          lipgloss.BrightMagenta,
@@ -84,6 +90,16 @@ func defaultPalette() themePalette {
 		asciiFaint:     true,
 		boxDrawFaint:   true,
 	}
+}
+
+func isDarkBackgroundColor(c color.Color) bool {
+	if c == nil {
+		return isDarkBackground
+	}
+	r, g, b, _ := c.RGBA()
+	maxC := max(r, g, b)
+	minC := min(r, g, b)
+	return maxC+minC < 0xffff
 }
 
 func applyTheme(name string) {

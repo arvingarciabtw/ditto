@@ -60,8 +60,17 @@ func loadThemePalette(name string) (themePalette, bool) {
 	return parseThemePalette(data), true
 }
 
+func parseThemeColor(value string) color.Color {
+	c := lipgloss.Color(value)
+	if _, ok := c.(lipgloss.NoColor); ok {
+		return nil
+	}
+	return c
+}
+
 func parseThemePalette(data []byte) themePalette {
 	var palette [16]color.Color
+	var background color.Color
 	var foreground color.Color
 	for line := range strings.SplitSeq(string(data), "\n") {
 		line = strings.TrimSpace(line)
@@ -85,13 +94,15 @@ func parseThemePalette(data []byte) themePalette {
 			if err != nil || index < 0 || index >= len(palette) {
 				continue
 			}
-			palette[index] = lipgloss.Color(strings.TrimSpace(colorText))
+			palette[index] = parseThemeColor(strings.TrimSpace(colorText))
+		case "background":
+			background = parseThemeColor(value)
 		case "foreground":
-			foreground = lipgloss.Color(value)
+			foreground = parseThemeColor(value)
 		}
 	}
 
-	base := defaultPalette()
+	base := paletteForDark(isDarkBackgroundColor(background))
 	pick := func(index int, fallback color.Color) color.Color {
 		if index >= 0 && index < len(palette) && palette[index] != nil {
 			return palette[index]
@@ -102,12 +113,17 @@ func parseThemePalette(data []byte) themePalette {
 		return pick(bright, pick(normal, base.fingers[f]))
 	}
 
-	ascii := foreground
-	if ascii == nil {
-		ascii = base.ascii
+	text := foreground
+	if text == nil {
+		text = base.ascii
+	}
+	if text == nil && background != nil {
+		text = lipgloss.Black
 	}
 
 	return themePalette{
+		background: background,
+		foreground: text,
 		layout:     pick(4, base.layout),
 		size:       pick(5, base.size),
 		standard:   pick(3, base.standard),
@@ -124,9 +140,13 @@ func parseThemePalette(data []byte) themePalette {
 			keyboard.Thumb:  finger(14, 6, keyboard.Thumb),
 			keyboard.Any:    finger(9, 1, keyboard.Any),
 		},
-		statusBar:     pick(8, base.statusBar),
-		warningAccent: pick(2, base.warningAccent),
-		ascii:         ascii,
-		boxDraw:       pick(8, base.boxDraw),
+		fingerFaint:    base.fingerFaint,
+		statusBar:      pick(8, base.statusBar),
+		statusBarFaint: base.statusBarFaint,
+		warningAccent:  pick(2, base.warningAccent),
+		ascii:          text,
+		asciiFaint:     base.asciiFaint,
+		boxDraw:        pick(8, base.boxDraw),
+		boxDrawFaint:   base.boxDrawFaint,
 	}
 }

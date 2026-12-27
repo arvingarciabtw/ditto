@@ -311,6 +311,7 @@ palette = 5=#ff00ff
 palette = 6=#00ffff
 palette = 8=#555555
 palette = 13=#aa00aa
+background = #101010
 foreground = #eeeeee
 `
 	p := parseThemePalette([]byte(content))
@@ -319,6 +320,9 @@ foreground = #eeeeee
 	}
 	if p.theme != lipgloss.Color("#ffff00") {
 		t.Errorf("theme color = %v, want yellow", p.theme)
+	}
+	if p.background != lipgloss.Color("#101010") {
+		t.Errorf("background color = %v, want #101010", p.background)
 	}
 	if p.ascii != lipgloss.Color("#eeeeee") {
 		t.Errorf("ascii color = %v, want foreground", p.ascii)
