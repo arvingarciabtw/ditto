@@ -29,8 +29,8 @@ some features i'm thinking of implementing in the future, not in order.
 
 - [ ] layers
 - [ ] custom layouts via tui 
-- [ ] preset themes and customization
 - [ ] split keyboards
+- [x] preset themes
 - [x] physical layouts (standards)
 - [x] cross-platform support
 - [x] keycast mode
